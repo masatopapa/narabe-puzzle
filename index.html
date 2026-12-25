@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>ネコならべ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#f3e7d0;color:#4a3828;font-family:'M PLUS Rounded 1c','Hiragino Maru Gothic ProN','Yu Gothic',sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;outline:none;cursor:pointer}
+#app{max-width:560px;height:100%;margin:0 auto;display:flex;flex-direction:column;align-items:center;padding:8px 8px 10px}
+header{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ic{width:44px;height:44px;border-radius:14px;border:2px solid #5a4634;background:#fffaf0;font-size:20px;font-weight:800;line-height:1;padding:0}
+#hd{text-align:center;line-height:1.2}
+#hLv{font-size:22px;font-weight:800;display:block}
+#hSz{font-size:13px;font-weight:700;opacity:.75}
+#rules{display:flex;gap:6px;margin-top:8px;width:100%;justify-content:center}
+#rules span{flex:1;max-width:170px;background:#fffaf0;border:2px solid #d9c6a3;border-radius:10px;font-size:12px;font-weight:700;text-align:center;padding:4px 2px;line-height:1.25}
+#stat{display:flex;gap:18px;align-items:center;margin:8px 0 6px;font-weight:800;font-size:17px}
+#stat span{display:flex;align-items:center;gap:5px;background:#fffaf0;border-radius:999px;padding:2px 14px 2px 8px;border:2px solid #d9c6a3}
+#stat svg{width:24px;height:24px}
+#sTime{padding-left:14px!important;font-variant-numeric:tabular-nums}
+#boardWrap{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
+#board{display:grid;border:3px solid #5a4634;border-radius:10px;overflow:hidden;touch-action:none;background:#5a4634;box-shadow:0 5px 0 rgba(90,70,52,.25)}
+.cell{width:var(--c);height:var(--c);position:relative;border:1px solid rgba(90,70,52,.2)}
+.cell svg{position:absolute;left:7%;top:7%;width:86%;height:86%;pointer-events:none}
+.cell .x{left:24%;top:24%;width:52%;height:52%;color:rgba(74,56,40,.62)}
+.cell.ax .x{color:rgba(74,56,40,.3)}
+.cell.bad::after{content:"";position:absolute;inset:1px;border:3px solid #e02828;border-radius:8px;pointer-events:none}
+.cell.bad .cat{filter:drop-shadow(0 0 3px #e02828)}
+.cell.pop svg{animation:pop .22s ease-out}
+.cell.glow::before{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:glow 1.2s ease-out}
+.cell.no::before{content:"";position:absolute;inset:0;background:#e02828;opacity:0;animation:glow 1.2s ease-out 2}
+.won .cell .cat{animation:hop .5s ease-in-out 2}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes glow{0%{opacity:.85}100%{opacity:0}}
+@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-14%)}}
+#msg{height:26px;margin-top:6px;font-weight:800;font-size:15px;color:#b4471c;text-align:center;transition:opacity .3s}
+footer{width:100%;display:flex;gap:6px;margin-top:4px}
+footer button{flex:1;min-height:52px;border-radius:14px;border:2px solid #5a4634;background:#fffaf0;font-weight:800;font-size:14px;line-height:1.2;padding:2px;box-shadow:0 3px 0 rgba(90,70,52,.3)}
+footer button:active,.btn:active,.ic:active{transform:translateY(2px);box-shadow:none}
+footer button.on{background:#ffe08a}
+footer button small{display:block;font-size:11px;opacity:.8}
+#ov{position:fixed;inset:0;background:rgba(60,44,30,.55);display:none;overflow-y:auto;padding:16px 12px;z-index:5}
+#ov.show{display:flex}
+#card{margin:auto;width:100%;max-width:400px;background:#fffaf0;border:3px solid #5a4634;border-radius:22px;padding:20px 18px 16px;text-align:center;box-shadow:0 8px 0 rgba(60,44,30,.35)}
+#card h1{font-size:40px;margin:4px 0 2px;white-space:nowrap;font-weight:800;letter-spacing:.02em}
+#card h2{font-size:28px;margin:2px 0 8px;font-weight:800}
+#card .lead{font-size:16px;font-weight:700;margin:4px 0 14px;line-height:1.5}
+#card .hero{width:96px;height:96px}
+.btn{display:block;width:100%;margin:8px 0;padding:12px 8px;border-radius:16px;border:2px solid #5a4634;background:#ffd45e;font-weight:800;font-size:19px;box-shadow:0 4px 0 rgba(90,70,52,.35)}
+.btn.sub{background:#fffaf0;font-size:16px;color:#111}
+.cps{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px;text-align:left}
+.cps b{font-size:14px;width:calc((100% - 16px)/3)}
+.cp{width:calc((100% - 16px)/3);padding:8px 0;border-radius:12px;border:2px solid #5a4634;background:#fff;font-weight:800;font-size:15px;color:#111}
+.how{text-align:left;font-size:15px;font-weight:700;line-height:1.6;padding-left:1.3em;margin:8px 0}
+.how li{margin-bottom:6px}
+.res{font-size:17px;font-weight:800;margin:6px 0 10px;line-height:1.7}
+.credit{font-size:13px;margin:12px 0 0}
+.credit a{color:#b4471c}
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}
+#fx i{position:absolute;top:-20px;width:10px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="cat" viewBox="0 0 100 100">
+    <path d="M17 48 L15 11 L44 29 Z" fill="#fff6e6" stroke="#5a4634" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M83 48 L85 11 L56 29 Z" fill="#fff6e6" stroke="#5a4634" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M22 31 L21 20 L31 27 Z" fill="#f4a3b0"/>
+    <path d="M78 31 L79 20 L69 27 Z" fill="#f4a3b0"/>
+    <ellipse cx="50" cy="57" rx="39" ry="32" fill="#fff6e6" stroke="#5a4634" stroke-width="5"/>
+    <path d="M40 27 L44 37 M50 25 L50 36 M60 27 L56 37" stroke="#e8a857" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="35" cy="54" r="5.5" fill="#3a2c20"/><circle cx="65" cy="54" r="5.5" fill="#3a2c20"/>
+    <path d="M45.5 63 L54.5 63 L50 68 Z" fill="#ef8597" stroke="#ef8597" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M50 68 Q45 76 39 71 M50 68 Q55 76 61 71" fill="none" stroke="#5a4634" stroke-width="3" stroke-linecap="round"/>
+    <path d="M9 58 L24 62 M10 70 L24 68 M91 58 L76 62 M90 70 L76 68" stroke="#5a4634" stroke-width="2.5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="x" viewBox="0 0 20 20"><path d="M3 3 L17 17 M17 3 L3 17" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></symbol>
+</svg>
+
+<div id="app">
+  <header>
+    <button class="ic" id="bMenu" aria-label="メニュー">≡</button>
+    <div id="hd"><b id="hLv">レベル 1</b><span id="hSz"></span></div>
+    <button class="ic" id="bMute" aria-label="音">♪</button>
+  </header>
+  <div id="rules"><span id="r1"></span><span id="r2"></span><span>となり（ナナメも）<br>にはならべない</span></div>
+  <div id="stat"><span><svg><use href="#cat"/></svg><b id="sCat">0/0</b></span><span id="sTime">0:00</span></div>
+  <div id="boardWrap"><div id="board"></div></div>
+  <div id="msg"></div>
+  <footer>
+    <button id="bUndo">もどす</button>
+    <button id="bHint">ヒント</button>
+    <button id="bAuto">じどうで×<small id="autoLbl">ON</small></button>
+    <button id="bReset">ぜんぶけす</button>
+  </footer>
+</div>
+<div id="ov"><div id="card"></div></div>
+<div id="fx"></div>
+
+<script>
+(function(){
+'use strict';
+/*CORE-BEGIN*/
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,rnd){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
+function rowOpts(N,S){const o=[];if(S===1){for(let c=0;c<N;c++)o.push([c])}else{for(let a=0;a<N;a++)for(let b=a+2;b<N;b++)o.push([a,b])}return o}
+
+// ならべ方（答え）をランダムに1つ作る
+function randSolution(N,S,rnd){
+  const sol=new Uint8Array(N*N),col=new Uint8Array(N);let nodes=0;
+  function rec(r){
+    if(r===N)return true;
+    if(++nodes>30000)return false;
+    const opts=shuffle(rowOpts(N,S),rnd);
+    for(const o of opts){
+      let ok=true;
+      for(const c of o){
+        if(col[c]>=S){ok=false;break}
+        if(r>0&&((c>0&&sol[(r-1)*N+c-1])||sol[(r-1)*N+c]||(c<N-1&&sol[(r-1)*N+c+1]))){ok=false;break}
+      }
+      if(!ok)continue;
+      for(const c of o){sol[r*N+c]=1;col[c]++}
+      const rem=N-1-r;let feas=true;
+      for(let c=0;c<N;c++){if(S-col[c]>Math.ceil(rem/2)){feas=false;break}}
+      if(feas&&rec(r+1))return true;
+      for(const c of o){sol[r*N+c]=0;col[c]--}
+    }
+    return false;
+  }
+  return rec(0)?sol:null;
+}
+
+function nbr4(N,i){const r=(i/N)|0,c=i%N,o=[];if(r>0)o.push(i-N);if(r<N-1)o.push(i+N);if(c>0)o.push(i-1);if(c<N-1)o.push(i+1);return o}
+function nbr8(N,i){const r=(i/N)|0,c=i%N,o=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const rr=r+dr,cc=c+dc;if(rr>=0&&rr<N&&cc>=0&&cc<N)o.push(rr*N+cc)}return o}
+
+// 答えに合わせて色のエリアを作る（1エリアにS匹）
+function makeRegions(N,S,sol,rnd){
+  const stars=[];for(let i=0;i<N*N;i++)if(sol[i])stars.push(i);
+  const M=stars.length,reg=new Int16Array(N*N).fill(-1);
+  const w=[];for(let g=0;g<M;g++){reg[stars[g]]=g;w.push(0.15+Math.pow(rnd(),2))}
+  let left=N*N-M;
+  while(left>0){
+    // 重みつきでエリアを選び、そのとなりの空きマスを1つ足す
+    const fr=[];let tot=0;
+    for(let i=0;i<N*N;i++){if(reg[i]>=0)continue;for(const j of nbr4(N,i)){if(reg[j]>=0){fr.push(i,reg[j]);tot+=w[reg[j]]}}}
+    let x=rnd()*tot,k=0;
+    for(;k<fr.length-2;k+=2){x-=w[fr[k+1]];if(x<=0)break}
+    reg[fr[k]]=fr[k+1];left--;
+  }
+  if(S===1)return reg;
+  // S=2: となり合う小エリアを2つずつ組にする
+  const adj=[];for(let g=0;g<M;g++)adj.push(new Set());
+  for(let i=0;i<N*N;i++)for(const j of nbr4(N,i))if(reg[i]!==reg[j])adj[reg[i]].add(reg[j]);
+  const mate=new Int16Array(M).fill(-1);let nodes=0;
+  function match(){
+    if(++nodes>5000)return false;
+    let best=-1,bn=99;
+    for(let g=0;g<M;g++){if(mate[g]>=0)continue;let n=0;for(const h of adj[g])if(mate[h]<0)n++;if(n<bn){bn=n;best=g}}
+    if(best<0)return true;if(bn===0)return false;
+    const cs=shuffle([...adj[best]].filter(h=>mate[h]<0),rnd);
+    for(const h of cs){mate[best]=h;mate[h]=best;if(match())return true;mate[best]=-1;mate[h]=-1}
+    return false;
+  }
+  if(!match())return null;
+  const id=new Int16Array(M).fill(-1);let n=0;
+  for(let g=0;g<M;g++){if(id[g]<0){id[g]=n;id[mate[g]]=n;n++}}
+  for(let i=0;i<N*N;i++)reg[i]=id[reg[i]];
+  return reg;
+}
+
+// 答えを数える（limit個まで）。手数が上限を超えたら null
+function countSolutions(N,S,reg,limit,maxNodes){
+  const sol=new Uint8Array(N*N),col=new Uint8Array(N),rc=new Uint8Array(N),last=new Int8Array(N).fill(-1),out=[];
+  for(let i=0;i<N*N;i++)last[reg[i]]=(i/N)|0;
+  const opts=rowOpts(N,S);let nodes=0,over=false;
+  function rec(r){
+    if(r===N){out.push(sol.slice());return out.length>=limit}
+    if(++nodes>maxNodes){over=true;return true}
+    for(const o of opts){
+      let ok=true;
+      for(const c of o){
+        if(col[c]>=S||rc[reg[r*N+c]]>=S){ok=false;break}
+        if(r>0&&((c>0&&sol[(r-1)*N+c-1])||sol[(r-1)*N+c]||(c<N-1&&sol[(r-1)*N+c+1]))){ok=false;break}
+      }
+      if(ok&&S===2&&reg[r*N+o[0]]===reg[r*N+o[1]]&&rc[reg[r*N+o[0]]]>0)ok=false;
+      if(!ok)continue;
+      for(const c of o){sol[r*N+c]=1;col[c]++;rc[reg[r*N+c]]++}
+      const rem=N-1-r;let feas=true;
+      for(let c=0;c<N;c++){if(S-col[c]>Math.ceil(rem/2)){feas=false;break}}
+      if(feas)for(let g=0;g<N;g++){if(last[g]<=r&&rc[g]!==S){feas=false;break}}
+      const stop=feas&&rec(r+1);
+      for(const c of o){sol[r*N+c]=0;col[c]--;rc[reg[r*N+c]]--}
+      if(stop)return true;
+    }
+    return false;
+  }
+  rec(0);
+  return over?null:out;
+}
+
+function buildUnits(N,reg){
+  const u=[];for(let k=0;k<3*N;k++)u.push([]);
+  for(let i=0;i<N*N;i++){u[(i/N)|0].push(i);u[N+i%N].push(i);u[2*N+reg[i]].push(i)}
+  return u;
+}
+
+// st: 0=未定 1=× 2=ネコ。基本ルールだけで進める。矛盾なら false
+function propagate(N,S,units,nb,st){
+  let ch=true;
+  while(ch){
+    ch=false;
+    for(let i=0;i<N*N;i++){if(st[i]!==2)continue;for(const j of nb[i]){if(st[j]===2)return false;if(st[j]===0){st[j]=1;ch=true}}}
+    for(const u of units){
+      let s=0,z=0;for(const i of u){if(st[i]===2)s++;else if(st[i]===0)z++}
+      if(s>S||s+z<S)return false;
+      if(z>0&&s===S){for(const i of u)if(st[i]===0)st[i]=1;ch=true}
+      else if(z>0&&s+z===S){for(const i of u)if(st[i]===0)st[i]=2;ch=true}
+    }
+  }
+  return true;
+}
+// 「ここに置いたら行きづまる」を1手先まで読む解き方で解けるか。rounds=読み直した回数
+function logicSolve(N,S,reg){
+  const units=buildUnits(N,reg),nb=[];for(let i=0;i<N*N;i++)nb.push(nbr8(N,i));
+  const st=new Uint8Array(N*N);
+  if(!propagate(N,S,units,nb,st))return {solved:false,rounds:0};
+  let rounds=0;
+  for(;;){
+    let z=0;for(let i=0;i<N*N;i++)if(st[i]===0)z++;
+    if(z===0)return {solved:true,rounds};
+    rounds++;let prog=false;
+    for(let i=0;i<N*N;i++){
+      if(st[i]!==0)continue;
+      let t=st.slice();t[i]=2;
+      if(!propagate(N,S,units,nb,t)){st[i]=1;if(!propagate(N,S,units,nb,st))return {solved:false,rounds};prog=true;continue}
+      t=st.slice();t[i]=1;
+      if(!propagate(N,S,units,nb,t)){st[i]=2;if(!propagate(N,S,units,nb,st))return {solved:false,rounds};prog=true}
+    }
+    if(!prog)return {solved:false,rounds};
+  }
+}
+
+function connectedWithout(N,reg,g,skip){
+  let start=-1,cnt=0;for(let i=0;i<N*N;i++)if(reg[i]===g&&i!==skip){cnt++;if(start<0)start=i}
+  if(cnt===0)return false;
+  const seen=new Uint8Array(N*N);const q=[start];seen[start]=1;let n=1;
+  while(q.length){const i=q.pop();for(const j of nbr4(N,i)){if(!seen[j]&&j!==skip&&reg[j]===g){seen[j]=1;n++;q.push(j)}}}
+  return n===cnt;
+}
+
+// 面を1つ作る。答えが1つだけで、1手先読みで解けるもの
+// opt: minSz=一番小さいエリアのマス数、minR/maxR=読み直した回数の下限・上限
+function generate(N,S,seed,opt){
+  opt=opt||{};
+  const rnd=mulberry32(seed*7919+N*131+S*17+12345);
+  for(let attempt=0;attempt<(opt.tries||300);attempt++){
+    const sol=randSolution(N,S,rnd);if(!sol)continue;
+    const reg=makeRegions(N,S,sol,rnd);if(!reg)continue;
+    let ok=false;
+    for(let it=0;it<60;it++){
+      const sols=countSolutions(N,S,reg,2,60000);
+      if(!sols)break;
+      if(sols.length===1){ok=true;break}
+      let alt=sols[0],same=true;for(let i=0;i<N*N;i++)if(alt[i]!==sol[i]){same=false;break}
+      if(same)alt=sols[1];
+      // 別の答えにだけあるネコのマスを、となりのエリアへ移して別の答えをつぶす
+      const cand=[];
+      for(let i=0;i<N*N;i++){
+        if(!alt[i]||sol[i])continue;
+        for(const j of nbr4(N,i)){if(reg[j]!==reg[i]&&connectedWithout(N,reg,reg[i],i))cand.push(i,reg[j])}
+      }
+      if(!cand.length)break;
+      const k=Math.floor(rnd()*(cand.length/2))*2;
+      reg[cand[k]]=cand[k+1];
+    }
+    if(!ok)continue;
+    if(opt.minSz){const sz=new Array(N).fill(0);for(let i=0;i<N*N;i++)sz[reg[i]]++;if(Math.min.apply(null,sz)<opt.minSz)continue}
+    const lg=logicSolve(N,S,reg);
+    if(!lg.solved)continue;
+    if(opt.maxR!=null&&lg.rounds>opt.maxR)continue;
+    if(opt.minR!=null&&lg.rounds<opt.minR)continue;
+    return {N,S,reg:Array.from(reg),sol:Array.from(sol),rounds:lg.rounds,attempt};
+  }
+  return null;
+}
+
+// レベルごとの大きさ
+function levelSpec(lv){
+  if(lv<=3)return {N:5,S:1};
+  if(lv<=8)return {N:6,S:1,minSz:2};
+  if(lv<=15)return {N:7,S:1,minSz:2};
+  if(lv<=24)return {N:8,S:1,minSz:2,minR:1};
+  if(lv<=34)return {N:9,S:2,maxR:2};
+  if(lv<=59)return {N:9,S:2};
+  return {N:10,S:2};
+}
+function makeLevel(lv){
+  const sp=levelSpec(lv);
+  return generate(sp.N,sp.S,lv,sp)||generate(sp.N,sp.S,lv+50000,{tries:2000});
+}
+/*CORE-END*/
+
+const $=id=>document.getElementById(id);
+const COLORS=['#f6a59c','#f8c471','#f4e27c','#b5dd8a','#74c9a6','#93d1f2','#8aa2ec','#bda0ea','#f0a8dc','#cdb99b'];
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let best=Math.max(1,parseInt(LS.get('nn_level','1'),10)||1);
+let mute=LS.get('nn_mute','0')==='1';
+let autoX=LS.get('nn_auto','1')==='1';
+const G={lv:1,N:5,S:1,reg:null,sol:null,st:null,units:null,nb:null,hist:[],hints:0,t0:0,sec:0,won:false,playing:false,els:[]};
+
+// ---- 音 ----
+let AC=null;
+function beep(f,d,type,v,when){
+  if(mute)return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended')AC.resume();
+    const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+(when||0);
+    o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(v||.1,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02);
+  }catch(e){}
+}
+const sndX=()=>beep(520,.06,'triangle',.07);
+const sndCat=()=>{beep(660,.09,'sine',.12);beep(990,.12,'sine',.1,.07)};
+const sndOff=()=>beep(330,.07,'triangle',.06);
+const sndBad=()=>beep(170,.18,'sawtooth',.06);
+const sndClear=()=>{[523,659,784,1047,1319].forEach((f,i)=>beep(f,.28,'triangle',.11,i*.12))};
+
+// ---- 画面の大きさ ----
+function layout(){
+  if(!G.N)return;
+  const w=$('boardWrap').clientWidth,h=$('boardWrap').clientHeight;
+  const c=Math.max(24,Math.floor((Math.min(w,h)-8)/G.N));
+  $('board').style.setProperty('--c',c+'px');
+  $('board').style.gridTemplateColumns='repeat('+G.N+','+c+'px)';
+}
+window.addEventListener('resize',layout);
+
+// ---- 面を始める ----
+function startLevel(lv){
+  hideOv();
+  $('app').style.visibility='';
+  G.playing=false;
+  $('hLv').textContent='レベル '+lv;$('hSz').textContent='じゅんびちゅう…';
+  setTimeout(()=>{
+    const p=makeLevel(lv);
+    G.lv=lv;G.N=p.N;G.S=p.S;G.reg=p.reg;G.sol=p.sol;
+    G.st=new Uint8Array(p.N*p.N);G.hist=[];G.hints=0;G.won=false;G.playing=true;G.sec=0;G.t0=Date.now();
+    G.units=buildUnits(G.N,G.reg);G.nb=[];for(let i=0;i<G.N*G.N;i++)G.nb.push(nbr8(G.N,i));
+    const rnd=mulberry32(lv*31+7),cols=shuffle(COLORS.slice(),rnd);
+    $('hSz').textContent=G.N+'×'+G.N+'・'+G.S+'匹ずつ';
+    $('r1').innerHTML='同じ色に<br>'+G.S+'匹';
+    $('r2').innerHTML='たて・よこの列<br>にも'+G.S+'匹';
+    const b=$('board');b.innerHTML='';b.classList.remove('won');G.els=[];
+    const N=G.N,TH='2px solid #5a4634';
+    for(let i=0;i<N*N;i++){
+      const d=document.createElement('div');d.className='cell';d.dataset.i=i;
+      d.style.background=cols[G.reg[i]];
+      const r=(i/N)|0,c=i%N;
+      if(r>0&&G.reg[i-N]!==G.reg[i])d.style.borderTop=TH;
+      if(r<N-1&&G.reg[i+N]!==G.reg[i])d.style.borderBottom=TH;
+      if(c>0&&G.reg[i-1]!==G.reg[i])d.style.borderLeft=TH;
+      if(c<N-1&&G.reg[i+1]!==G.reg[i])d.style.borderRight=TH;
+      d._k='';b.appendChild(d);G.els.push(d);
+    }
+    layout();render();say('');
+    if(TEST.fill){let n=0;for(let i=0;i<N*N&&n<TEST.fill;i++)if(G.sol[i]){G.st[i]=2;n++}afterChange()}
+    for(let k=0;k<(TEST.hint||0);k++)hint();
+  },30);
+}
+
+// ---- 今の状態から、自動の×・ルールに合わないネコを出す ----
+function analyze(){
+  const n=G.N*G.N,auto=new Uint8Array(n),bad=new Uint8Array(n);let cats=0;
+  for(let i=0;i<n;i++){
+    if(G.st[i]!==2)continue;cats++;
+    for(const j of G.nb[i]){if(G.st[j]===2){bad[i]=1;bad[j]=1}else auto[j]=1}
+  }
+  for(const u of G.units){
+    let s=0;for(const i of u)if(G.st[i]===2)s++;
+    if(s>G.S){for(const i of u)if(G.st[i]===2)bad[i]=1}
+    if(s>=G.S){for(const i of u)if(G.st[i]!==2)auto[i]=1}
+  }
+  let nb=0;for(let i=0;i<n;i++)nb+=bad[i];
+  return {auto,bad,cats,nbad:nb};
+}
+function render(){
+  const a=analyze();
+  for(let i=0;i<G.els.length;i++){
+    const el=G.els[i],s=G.st[i];
+    const k=s===2?'c':(s===1?'x':(autoX&&a.auto[i]?'a':''));
+    if(k!==el._k){
+      el.innerHTML=k==='c'?'<svg class="cat"><use href="#cat"/></svg>':(k?'<svg class="x"><use href="#x"/></svg>':'');
+      el.classList.toggle('ax',k==='a');
+      if(k==='c'||k==='x'){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
+      el._k=k;
+    }
+    el.classList.toggle('bad',!!a.bad[i]);
+  }
+  $('sCat').textContent=a.cats+'/'+G.N*G.S;
+  $('bAuto').classList.toggle('on',autoX);$('autoLbl').textContent=autoX?'ON':'OFF';
+  $('bMute').style.opacity=mute?.4:1;
+  return a;
+}
+function afterChange(){
+  const a=render();
+  if(!G.won&&a.cats===G.N*G.S&&a.nbad===0)win();
+}
+let msgT=0;
+function say(t){const m=$('msg');m.textContent=t;m.style.opacity=1;clearTimeout(msgT);if(t)msgT=setTimeout(()=>{m.style.opacity=0},3500)}
+function flash(list,cls){for(const i of list){const el=G.els[i];el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),2600)}}
+
+// ---- 操作 ----
+let drag=null;
+function cellAt(e){const t=document.elementFromPoint(e.clientX,e.clientY);const c=t&&t.closest?t.closest('.cell'):null;return c?+c.dataset.i:-1}
+function paint(i){if(drag.mode===1){if(G.st[i]===0){G.st[i]=1;drag.ch=true}}else if(G.st[i]===1){G.st[i]=0;drag.ch=true}}
+$('board').addEventListener('pointerdown',e=>{
+  if(!G.playing||G.won)return;
+  const i=cellAt(e);if(i<0)return;e.preventDefault();
+  drag={start:i,last:i,moved:false,ch:false,mode:G.st[i]===1?0:1,snap:G.st.slice()};
+});
+window.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const i=cellAt(e);if(i<0||i===drag.last)return;
+  if(!drag.moved){drag.moved=true;paint(drag.start)}
+  paint(i);drag.last=i;render();
+});
+function endDrag(e,cancel){
+  if(!drag)return;const d=drag;drag=null;
+  if(cancel&&!d.moved)return;
+  if(!d.moved){
+    const i=d.start,s=G.st[i],a=analyze();
+    G.hist.push(d.snap);
+    if(s===0){if(autoX&&a.auto[i]){G.st[i]=2}else{G.st[i]=1}}
+    else if(s===1)G.st[i]=2;else G.st[i]=0;
+    if(G.st[i]===2){const b=analyze();if(b.bad[i])sndBad();else sndCat()}else if(G.st[i]===1)sndX();else sndOff();
+  }else if(d.ch){G.hist.push(d.snap);sndX()}
+  afterChange();
+}
+window.addEventListener('pointerup',e=>endDrag(e,false));
+window.addEventListener('pointercancel',e=>endDrag(e,true));
+
+$('bUndo').onclick=()=>{if(G.won||!G.hist.length)return;G.st=G.hist.pop();sndOff();afterChange()};
+$('bReset').onclick=()=>{if(G.won||!G.playing)return;if(!G.st.some(v=>v))return;G.hist.push(G.st.slice());G.st=new Uint8Array(G.N*G.N);sndOff();say('ぜんぶ消しました（「もどす」で元にもどせます）');afterChange()};
+$('bAuto').onclick=()=>{autoX=!autoX;LS.set('nn_auto',autoX?'1':'0');render()};
+$('bMute').onclick=()=>{mute=!mute;LS.set('nn_mute',mute?'1':'0');render();if(!mute)sndX()};
+$('bHint').onclick=hint;
+$('bMenu').onclick=()=>{if(G.playing)showMenu()};
+
+// ---- ヒント：今の盤面から、次に理くつで決まる1マスを教える ----
+function hint(){
+  if(G.won||!G.playing)return;
+  const n=G.N*G.N,wrong=[],wx=[];
+  for(let i=0;i<n;i++){if(G.st[i]===2&&!G.sol[i])wrong.push(i);if(G.st[i]===1&&G.sol[i])wx.push(i)}
+  if(wrong.length){flash(wrong,'no');sndBad();say('このネコは ちがう場所みたい');return}
+  if(wx.length){flash(wx,'no');sndBad();say('この × には ネコが入るよ');return}
+  const base=new Uint8Array(n);for(let i=0;i<n;i++)base[i]=G.st[i];
+  propagate(G.N,G.S,G.units,G.nb,base);
+  let cell=-1,val=2,text='ここは ネコで決まり！';
+  for(let i=0;i<n&&cell<0;i++)if(base[i]===2&&G.st[i]!==2)cell=i;
+  if(cell<0){
+    for(let i=0;i<n&&cell<0;i++){
+      if(base[i]!==0)continue;
+      const t=base.slice();t[i]=1;
+      if(!propagate(G.N,G.S,G.units,G.nb,t)){cell=i;text='ここに入れないと ネコが足りなくなるよ'}
+    }
+  }
+  if(cell<0){
+    for(let i=0;i<n&&cell<0;i++){
+      if(base[i]!==0)continue;
+      const t=base.slice();t[i]=2;
+      if(!propagate(G.N,G.S,G.units,G.nb,t)){cell=i;val=1;text='ここにネコを置くと 行きづまるよ'}
+    }
+  }
+  if(cell<0){for(let i=0;i<n&&cell<0;i++)if(G.sol[i]&&G.st[i]!==2)cell=i}
+  if(cell<0)return;
+  G.hints++;G.hist.push(G.st.slice());G.st[cell]=val;
+  if(val===2)sndCat();else sndX();
+  say(text);afterChange();flash([cell],'glow');
+}
+
+// ---- クリア ----
+function fmt(s){return Math.floor(s/60)+':'+('0'+s%60).slice(-2)}
+function win(){
+  G.won=true;G.sec=Math.floor((Date.now()-G.t0)/1000);
+  if(G.lv+1>best){best=G.lv+1;LS.set('nn_level',String(best))}
+  $('board').classList.add('won');sndClear();confetti(G.lv%10===0?120:50);
+  setTimeout(showClear,1300);
+}
+function confetti(n){
+  const fx=$('fx');
+  for(let k=0;k<n;k++){
+    const i=document.createElement('i');
+    i.style.left=Math.random()*100+'%';i.style.background=COLORS[k%COLORS.length];
+    i.style.animationDuration=(1.6+Math.random()*1.8)+'s';i.style.animationDelay=Math.random()*.6+'s';
+    fx.appendChild(i);setTimeout(()=>i.remove(),4500);
+  }
+}
+setInterval(()=>{if(G.playing&&!G.won)$('sTime').textContent=fmt(Math.floor((Date.now()-G.t0)/1000))},500);
+
+// ---- カード（タイトル・メニュー・クリア・あそびかた） ----
+function showOv(html){$('card').innerHTML=html;$('ov').classList.add('show');$('ov').scrollTop=0}
+function hideOv(){$('ov').classList.remove('show')}
+const CAT='<svg class="hero"><use href="#cat"/></svg>';
+function showTitle(){
+  G.playing=false;
+  $('app').style.visibility=G.reg?'':'hidden';
+  let cps='';
+  if(best>1){
+    cps='<div class="cps"><b>やり直す:</b>';
+    for(let lv=1;lv<=best;lv=(lv===1?10:lv+10))cps+='<button class="cp" data-lv="'+lv+'">レベル'+lv+'</button>';
+    cps+='</div>';
+  }
+  showOv(CAT+'<h1>ネコならべ</h1><p class="lead">色・たて・よこにネコをならべる<br>ひらめきパズル！</p>'
+    +'<button class="btn" id="tGo">レベル '+best+' から'+(best>1?'つづける':'はじめる')+'</button>'
+    +cps+'<button class="btn sub" id="tHow">あそびかた</button>'
+    +'<p class="credit">つくった人：<a href="https://mastopapa.com/profile/" target="_blank" rel="noopener">まさとパパ</a></p>');
+  $('tGo').onclick=()=>startLevel(best);
+  $('tHow').onclick=()=>showHow(showTitle);
+  document.querySelectorAll('.cp').forEach(b=>b.onclick=()=>startLevel(+b.dataset.lv));
+}
+function showHow(back){
+  showOv('<h2>あそびかた</h2><ol class="how">'
+    +'<li>マスをタップすると「×」→「ネコ」→「なし」の順に変わります。指でなぞると、×をまとめて付けられます。</li>'
+    +'<li>同じ色のエリア・よこの列・たての列のそれぞれに、ネコを決まった数（1匹か2匹）ずつ入れます。</li>'
+    +'<li>ネコどうしは、となり合わせ（ナナメもふくむ）にできません。</li>'
+    +'<li>ルールに合わないネコは赤いわくが付きます。全部のネコを正しくならべたらクリア！</li>'
+    +'<li>「じどうで×」がONだと、ネコを置いたまわりや、もう入らない列にうすい×が出ます。</li>'
+    +'<li>こまったら「ヒント」。次に決まる1マスを教えてくれます。</li></ol>'
+    +'<button class="btn" id="hOk">OK</button>');
+  $('hOk').onclick=back;
+}
+function showMenu(){
+  showOv('<h2>レベル '+G.lv+'</h2>'
+    +'<button class="btn" id="mGo">つづける</button>'
+    +'<button class="btn sub" id="mHow">あそびかた</button>'
+    +'<button class="btn sub" id="mRe">この面をさいしょから</button>'
+    +'<button class="btn sub" id="mTi">タイトルへ</button>');
+  $('mGo').onclick=hideOv;
+  $('mHow').onclick=()=>showHow(showMenu);
+  $('mRe').onclick=()=>startLevel(G.lv);
+  $('mTi').onclick=showTitle;
+}
+function showClear(){
+  const big=G.lv%10===0;
+  showOv(CAT+'<h2>'+(big?'おめでとう！':'クリア！')+'</h2>'
+    +'<p class="res">レベル '+G.lv+'（'+G.N+'×'+G.N+'・'+G.S+'匹ずつ）<br>タイム '+fmt(G.sec)+'　ヒント '+G.hints+'回</p>'
+    +'<button class="btn" id="cNext">レベル '+(G.lv+1)+' へ</button>'
+    +'<button class="btn sub" id="cTi">タイトルへ</button>');
+  $('cNext').onclick=()=>startLevel(G.lv+1);
+  $('cTi').onclick=showTitle;
+}
+
+// ---- 確認用: ?lv=面 &fill=答えのネコを置く数 &hint=ヒントを押す回数 &best=到達レベル ----
+const Q=new URLSearchParams(location.search);
+const TEST={fill:+Q.get('fill')||0,hint:+Q.get('hint')||0};
+if(Q.get('best'))best=+Q.get('best');
+if(Q.get('lv'))startLevel(+Q.get('lv'));else showTitle();
+})();
+</script>
+</body>
+</html>
