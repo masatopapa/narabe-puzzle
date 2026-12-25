@@ -2,8 +2,15 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>ネコならべ</title>
+<meta name="claude:search" content="ネコならべは、色分けされたマスにネコをならべる論理パズルゲームです。同じ色のエリア・たての列・よこの列に決まった数ずつネコを置き、ネコどうしはとなり合わせにできません。マスをタップして×やネコを置き、ヒントも使えます。スターバトルやクイーンズと呼ばれる種類のパズルで、パステルカラーの盤面です。">
+<meta name="theme-color" content="#f3e7d0">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=1">
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<meta name="apple-mobile-web-app-title" content="ネコならべ">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -21,7 +28,6 @@ header{width:100%;display:flex;align-items:center;justify-content:space-between;
 #stat{display:flex;gap:18px;align-items:center;margin:8px 0 6px;font-weight:800;font-size:17px}
 #stat span{display:flex;align-items:center;gap:5px;background:#fffaf0;border-radius:999px;padding:2px 14px 2px 8px;border:2px solid #d9c6a3}
 #stat svg{width:24px;height:24px}
-#sTime{padding-left:14px!important;font-variant-numeric:tabular-nums}
 #boardWrap{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
 #board{display:grid;border:3px solid #5a4634;border-radius:10px;overflow:hidden;touch-action:none;background:#5a4634;box-shadow:0 5px 0 rgba(90,70,52,.25)}
 .cell{width:var(--c);height:var(--c);position:relative;border:1px solid rgba(90,70,52,.2)}
@@ -89,7 +95,7 @@ footer button small{display:block;font-size:11px;opacity:.8}
     <button class="ic" id="bMute" aria-label="音">♪</button>
   </header>
   <div id="rules"><span id="r1"></span><span id="r2"></span><span>となり（ナナメも）<br>にはならべない</span></div>
-  <div id="stat"><span><svg><use href="#cat"/></svg><b id="sCat">0/0</b></span><span id="sTime">0:00</span></div>
+  <div id="stat"><span><svg><use href="#cat"/></svg><b id="sCat">0/0</b></span></div>
   <div id="boardWrap"><div id="board"></div></div>
   <div id="msg"></div>
   <footer>
@@ -502,7 +508,6 @@ function confetti(n){
     fx.appendChild(i);setTimeout(()=>i.remove(),4500);
   }
 }
-setInterval(()=>{if(G.playing&&!G.won)$('sTime').textContent=fmt(Math.floor((Date.now()-G.t0)/1000))},500);
 
 // ---- カード（タイトル・メニュー・クリア・あそびかた） ----
 function showOv(html){$('card').innerHTML=html;$('ov').classList.add('show');$('ov').scrollTop=0}
@@ -550,7 +555,7 @@ function showMenu(){
 function showClear(){
   const big=G.lv%10===0;
   showOv(CAT+'<h2>'+(big?'おめでとう！':'クリア！')+'</h2>'
-    +'<p class="res">レベル '+G.lv+'（'+G.N+'×'+G.N+'・'+G.S+'匹ずつ）<br>タイム '+fmt(G.sec)+'　ヒント '+G.hints+'回</p>'
+    +'<p class="res">レベル '+G.lv+'（'+G.N+'×'+G.N+'・'+G.S+'匹ずつ）<br>ヒント '+G.hints+'回</p>'
     +'<button class="btn" id="cNext">レベル '+(G.lv+1)+' へ</button>'
     +'<button class="btn sub" id="cTi">タイトルへ</button>');
   $('cNext').onclick=()=>startLevel(G.lv+1);
