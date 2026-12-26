@@ -301,11 +301,14 @@ function generate(N,S,seed,opt){
 
 // レベルごとの大きさ
 // mode 1＝1匹、2＝2匹（12/26 本人指示で分けた。前は1〜24面が1匹、25面〜が2匹の1本道）
-// 2匹のレベルn は、前のレベル n+24 と同じ面（乱数の種も同じ）
-const TWO_OFF=24;
+// 2匹のレベル1・2 は 8×8 の練習の面（12/26 本人指示。8×8 に2匹の並べ方は2通りしかないので2面だけ＝1面ずつ別の並べ方になる種。7×7 以下は置けない）
+// レベル3〜 は、前の1本道のレベル n+22 と同じ面（乱数の種も同じ）
+const TWO_OFF=24,TWO8=2;
+const lvKey=(lv,mode)=>mode===2?(lv<=TWO8?100000+2*lv-1:lv-TWO8+TWO_OFF):lv;
 function levelSpec(lv,mode){
   if(mode===2){
-    const k=lv+TWO_OFF;
+    if(lv<=TWO8)return {N:8,S:2};
+    const k=lvKey(lv,2);
     if(k<=34)return {N:9,S:2,maxR:2};
     if(k<=59)return {N:9,S:2};
     if(k<L11_FROM)return {N:10,S:2};
@@ -438,7 +441,7 @@ function preLevel(k){
 }
 function makeLevel(lv,mode){
   mode=mode||1;
-  const sp=levelSpec(lv,mode),k=mode===2?lv+TWO_OFF:lv;
+  const sp=levelSpec(lv,mode),k=lvKey(lv,mode);
   if(sp.N===11)return preLevel(k-L11_FROM);
   return generate(sp.N,sp.S,k,sp)||generate(sp.N,sp.S,k+50000,{tries:2000});
 }
@@ -450,10 +453,12 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(
 // 到達レベル。BEST[1]＝1匹、BEST[2]＝2匹。前の版（1本道）の nn_level が25を超えていたら、超えた分を2匹に移す
 const BEST={1:Math.max(1,parseInt(LS.get('nn_level','1'),10)||1),2:Math.max(1,parseInt(LS.get('nn_level2','0'),10)||0)};
 if(!LS.get('nn_level2','')){
-  if(BEST[1]>TWO_OFF+1){BEST[2]=BEST[1]-TWO_OFF;BEST[1]=TWO_OFF+1;LS.set('nn_level',String(BEST[1]))}
+  if(BEST[1]>TWO_OFF+1){BEST[2]=BEST[1]-TWO_OFF+TWO8;BEST[1]=TWO_OFF+1;LS.set('nn_level',String(BEST[1]))}
   else BEST[2]=1;
   if(BEST[1]>TWO_OFF)LS.set('nn_level2',String(BEST[2]));
 }
+else if(!LS.get('nn_two8','')&&BEST[2]>1){BEST[2]+=TWO8;LS.set('nn_level2',String(BEST[2]))}   // 8×8 の2面を前に足す前の進み具合は、2面ぶん後ろへ
+LS.set('nn_two8','1');
 BEST[2]=Math.max(1,BEST[2]);
 const twoOpen=()=>BEST[1]>TWO_OFF||BEST[2]>1;   // 1匹の24面までクリアしたら、2匹を選べる
 let mute=LS.get('nn_mute','0')==='1';
@@ -538,7 +543,7 @@ function startLevel(lv,mode){
     G.mode=mode;G.lv=lv;G.N=p.N;G.S=p.S;G.reg=p.reg;G.sol=p.sol;
     G.st=new Uint8Array(p.N*p.N);G.hist=[];G.hints=0;G.won=false;G.playing=true;G.sec=0;G.t0=Date.now();
     G.units=buildUnits(G.N,G.reg);G.nb=[];for(let i=0;i<G.N*G.N;i++)G.nb.push(nbr8(G.N,i));
-    const rnd=mulberry32((mode===2?lv+TWO_OFF:lv)*31+7),cols=shuffle(COLORS.slice(),rnd);
+    const rnd=mulberry32(lvKey(lv,mode)*31+7),cols=shuffle(COLORS.slice(),rnd);
     $('hSz').textContent=G.N+'×'+G.N+'・'+G.S+'匹ずつ';
     $('r1').innerHTML='同じ色に<br>'+G.S+'匹';
     $('r2').innerHTML='たて・よこの列<br>にも'+G.S+'匹';
