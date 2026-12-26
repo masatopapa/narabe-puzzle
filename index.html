@@ -61,6 +61,17 @@ footer button small{display:block;font-size:11px;opacity:.8}
 .cps{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px;text-align:left}
 .cps b{font-size:14px;width:calc((100% - 16px)/3)}
 .cp{width:calc((100% - 16px)/3);padding:8px 0;border-radius:12px;border:2px solid #5a4634;background:#fff;font-weight:800;font-size:15px;color:#111}
+.modes{display:flex;gap:8px;align-items:flex-start;margin:6px 0 2px}
+.md{flex:1;min-width:0;background:#fff;border:2px solid #d9c6a3;border-radius:16px;padding:8px 6px 6px}
+.mh{display:flex;align-items:center;justify-content:center;gap:2px;font-size:20px;font-weight:800}
+.mh svg{width:30px;height:30px}
+.mh b{margin-left:4px}
+.md .btn{margin:6px 0 4px;padding:8px 2px;font-size:18px;line-height:1.2}
+.btn small{display:block;font-size:12px}
+.mr{font-size:12px;font-weight:800;margin:6px 0 2px;opacity:.75}
+.cps2{display:flex;flex-wrap:wrap;gap:5px}
+.cps2 .cp{width:calc((100% - 5px)/2);padding:6px 0;font-size:13px}
+.open{font-size:17px;font-weight:800;color:#b4471c;background:#fff3c4;border-radius:12px;padding:8px;margin:4px 0 8px;line-height:1.4}
 .how{text-align:left;font-size:15px;font-weight:700;line-height:1.6;padding-left:1.3em;margin:8px 0}
 .how li{margin-bottom:6px}
 .hm{text-align:left;font-size:14px;font-weight:700;line-height:1.55;background:#fff;border:2px solid #d9c6a3;border-radius:12px;padding:8px 10px;margin:8px 0}
@@ -288,15 +299,23 @@ function generate(N,S,seed,opt){
 }
 
 // レベルごとの大きさ
-function levelSpec(lv){
+// mode 1＝1匹、2＝2匹（12/26 本人指示で分けた。前は1〜24面が1匹、25面〜が2匹の1本道）
+// 2匹のレベルn は、前のレベル n+24 と同じ面（乱数の種も同じ）
+const TWO_OFF=24;
+function levelSpec(lv,mode){
+  if(mode===2){
+    const k=lv+TWO_OFF;
+    if(k<=34)return {N:9,S:2,maxR:2};
+    if(k<=59)return {N:9,S:2};
+    if(k<L11_FROM)return {N:10,S:2};
+    return {N:11,S:2};
+  }
   if(lv<=3)return {N:5,S:1};
   if(lv<=8)return {N:6,S:1,minSz:2};
   if(lv<=15)return {N:7,S:1,minSz:2};
   if(lv<=24)return {N:8,S:1,minSz:2,minR:1};
-  if(lv<=34)return {N:9,S:2,maxR:2};
-  if(lv<=59)return {N:9,S:2};
-  if(lv<L11_FROM)return {N:10,S:2};
-  return {N:11,S:2};
+  if(lv<=39)return {N:9,S:1,minSz:2,minR:1};
+  return {N:10,S:1,minSz:2,minR:1};
 }
 // 11×11 は、その場で作ると時間がかかるので、先に作った面を入れてある
 // 1面＝「色エリア（121文字・36進）␣答え（1行に2匹ずつの列・22文字）␣読み直した回数」。やさしい順
@@ -416,20 +435,29 @@ function preLevel(k){
   }
   return {N,S:2,reg,sol,rounds:+e[2]};
 }
-function makeLevel(lv){
-  const sp=levelSpec(lv);
-  if(sp.N===11)return preLevel(lv-L11_FROM);
-  return generate(sp.N,sp.S,lv,sp)||generate(sp.N,sp.S,lv+50000,{tries:2000});
+function makeLevel(lv,mode){
+  mode=mode||1;
+  const sp=levelSpec(lv,mode),k=mode===2?lv+TWO_OFF:lv;
+  if(sp.N===11)return preLevel(k-L11_FROM);
+  return generate(sp.N,sp.S,k,sp)||generate(sp.N,sp.S,k+50000,{tries:2000});
 }
 /*CORE-END*/
 
 const $=id=>document.getElementById(id);
 const COLORS=['#f6a59c','#f8c471','#f4e27c','#b5dd8a','#74c9a6','#93d1f2','#8aa2ec','#bda0ea','#f0a8dc','#cdb99b','#e6e4ee'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let best=Math.max(1,parseInt(LS.get('nn_level','1'),10)||1);
+// 到達レベル。BEST[1]＝1匹、BEST[2]＝2匹。前の版（1本道）の nn_level が25を超えていたら、超えた分を2匹に移す
+const BEST={1:Math.max(1,parseInt(LS.get('nn_level','1'),10)||1),2:Math.max(1,parseInt(LS.get('nn_level2','0'),10)||0)};
+if(!LS.get('nn_level2','')){
+  if(BEST[1]>TWO_OFF+1){BEST[2]=BEST[1]-TWO_OFF;BEST[1]=TWO_OFF+1;LS.set('nn_level',String(BEST[1]))}
+  else BEST[2]=1;
+  if(BEST[1]>TWO_OFF)LS.set('nn_level2',String(BEST[2]));
+}
+BEST[2]=Math.max(1,BEST[2]);
+const twoOpen=()=>BEST[1]>TWO_OFF||BEST[2]>1;   // 1匹の24面までクリアしたら、2匹を選べる
 let mute=LS.get('nn_mute','0')==='1';
 let autoX=LS.get('nn_auto','1')==='1';
-const G={lv:1,N:5,S:1,reg:null,sol:null,st:null,units:null,nb:null,hist:[],hints:0,t0:0,sec:0,won:false,playing:false,els:[]};
+const G={mode:1,lv:1,N:5,S:1,reg:null,sol:null,st:null,units:null,nb:null,hist:[],hints:0,t0:0,sec:0,won:false,playing:false,els:[]};
 
 // ---- 音 ----
 let AC=null;
@@ -487,17 +515,18 @@ function layout(){
 window.addEventListener('resize',layout);
 
 // ---- 面を始める ----
-function startLevel(lv){
+function startLevel(lv,mode){
+  mode=mode||G.mode||1;
   hideOv();
   $('app').style.visibility='';
   G.playing=false;
   $('hLv').textContent='レベル '+lv;$('hSz').textContent='じゅんびちゅう…';
   setTimeout(()=>{
-    const p=makeLevel(lv);
-    G.lv=lv;G.N=p.N;G.S=p.S;G.reg=p.reg;G.sol=p.sol;
+    const p=makeLevel(lv,mode);
+    G.mode=mode;G.lv=lv;G.N=p.N;G.S=p.S;G.reg=p.reg;G.sol=p.sol;
     G.st=new Uint8Array(p.N*p.N);G.hist=[];G.hints=0;G.won=false;G.playing=true;G.sec=0;G.t0=Date.now();
     G.units=buildUnits(G.N,G.reg);G.nb=[];for(let i=0;i<G.N*G.N;i++)G.nb.push(nbr8(G.N,i));
-    const rnd=mulberry32(lv*31+7),cols=shuffle(COLORS.slice(),rnd);
+    const rnd=mulberry32((mode===2?lv+TWO_OFF:lv)*31+7),cols=shuffle(COLORS.slice(),rnd);
     $('hSz').textContent=G.N+'×'+G.N+'・'+G.S+'匹ずつ';
     $('r1').innerHTML='同じ色に<br>'+G.S+'匹';
     $('r2').innerHTML='たて・よこの列<br>にも'+G.S+'匹';
@@ -633,7 +662,9 @@ function hint(){
 function fmt(s){return Math.floor(s/60)+':'+('0'+s%60).slice(-2)}
 function win(){
   G.won=true;G.sec=Math.floor((Date.now()-G.t0)/1000);
-  if(G.lv+1>best){best=G.lv+1;LS.set('nn_level',String(best))}
+  G.opened=G.mode===1&&!twoOpen()&&G.lv>=TWO_OFF;   // この面で2匹が選べるようになった
+  if(G.lv+1>BEST[G.mode]){BEST[G.mode]=G.lv+1;LS.set(G.mode===2?'nn_level2':'nn_level',String(BEST[G.mode]))}
+  if(G.opened)LS.set('nn_level2','1');
   $('board').classList.add('won');sndClear();confetti(G.lv%10===0?120:50);
   setTimeout(showClear,1300);
 }
@@ -654,23 +685,32 @@ const CAT='<svg class="hero"><use href="#cat"/></svg>';
 function showTitle(){
   G.playing=false;
   $('app').style.visibility=G.reg?'':'hidden';
-  let cps='';
-  if(best>1){
-    cps='<div class="cps"><b>やり直す:</b>';
-    // やり直せる面（12/26 本人指示）: 50面クリアからは10面ごと／20面クリアからは5面ごと／それまでは2面ごと
-    const cl=best-1,stp=cl>=50?10:cl>=20?5:2;
-    for(let lv=1;lv<=best;lv=(lv===1?stp:lv+stp))cps+='<button class="cp" data-lv="'+lv+'">レベル'+lv+'</button>';
-    cps+='</div>';
+  // やり直せる面（12/26 本人指示）: 50面クリアからは10面ごと／20面クリアからは5面ごと／それまでは2面ごと
+  const cpsOf=m=>{
+    const best=BEST[m];if(best<=1)return '';
+    const cl=best-1,stp=cl>=50?10:cl>=20?5:2;let s='';
+    for(let lv=1;lv<=best;lv=(lv===1?stp:lv+stp))s+='<button class="cp" data-m="'+m+'" data-lv="'+lv+'">レベル'+lv+'</button>';
+    return s;
+  };
+  let mid;
+  if(twoOpen()){
+    // 1匹と2匹を左右に分けて並べる（12/26 本人指示）
+    const col=m=>'<div class="md"><div class="mh"><svg><use href="#cat"/></svg>'+(m===2?'<svg><use href="#cat"/></svg>':'')+'<b>'+m+'匹</b></div>'
+      +'<button class="btn mgo" data-m="'+m+'">レベル '+BEST[m]+'<small>から'+(BEST[m]>1?'つづける':'はじめる')+'</small></button>'
+      +(BEST[m]>1?'<div class="mr">やり直す</div><div class="cps2">'+cpsOf(m)+'</div>':'')+'</div>';
+    mid='<div class="modes">'+col(1)+col(2)+'</div>';
+  }else{
+    mid='<button class="btn mgo" data-m="1">レベル '+BEST[1]+' から'+(BEST[1]>1?'つづける':'はじめる')+'</button>'
+      +(BEST[1]>1?'<div class="cps"><b>やり直す:</b>'+cpsOf(1)+'</div>':'');
   }
   showOv(CAT+'<h1>ネコさがし</h1><p class="lead">色・たて・よこをヒントに<br>ネコの場所をさがす ひらめきパズル！</p>'
-    +'<button class="btn" id="tGo">レベル '+best+' から'+(best>1?'つづける':'はじめる')+'</button>'
-    +cps+'<button class="btn sub" id="tHow">あそびかた</button>'
+    +mid+'<button class="btn sub" id="tHow">あそびかた</button>'
     +(inFrame?'':'<button class="btn sub" id="tHome">ホーム画面・デスクトップに追加する方法</button>')
     +'<p class="credit">つくった人：<a href="https://mastopapa.com/profile/" target="_blank" rel="noopener">まさとパパ</a></p>');
-  $('tGo').onclick=()=>startLevel(best);
+  document.querySelectorAll('.mgo').forEach(b=>b.onclick=()=>startLevel(BEST[+b.dataset.m],+b.dataset.m));
   $('tHow').onclick=()=>showHow(showTitle);
   if($('tHome'))$('tHome').onclick=()=>showHome(showTitle);
-  document.querySelectorAll('.cp').forEach(b=>b.onclick=()=>startLevel(+b.dataset.lv));
+  document.querySelectorAll('.cp').forEach(b=>b.onclick=()=>startLevel(+b.dataset.lv,+b.dataset.m));
 }
 function showHow(back){
   showOv('<h2>あそびかた</h2><ol class="how">'
@@ -694,7 +734,7 @@ function showHome(back){
   $('hmOk').onclick=back;
 }
 function showMenu(){
-  showOv('<h2>レベル '+G.lv+'</h2>'
+  showOv('<h2>'+(twoOpen()?G.mode+'匹・':'')+'レベル '+G.lv+'</h2>'
     +'<button class="btn" id="mGo">つづける</button>'
     +'<button class="btn sub" id="mHow">あそびかた</button>'
     +'<button class="btn sub" id="mRe">この面をさいしょから</button>'
@@ -708,17 +748,20 @@ function showClear(){
   const big=G.lv%10===0;
   showOv(CAT+'<h2>'+(big?'おめでとう！':'クリア！')+'</h2>'
     +'<p class="res">レベル '+G.lv+'（'+G.N+'×'+G.N+'・'+G.S+'匹ずつ）<br>ヒント '+G.hints+'回</p>'
-    +'<button class="btn" id="cNext">レベル '+(G.lv+1)+' へ</button>'
+    +(G.opened?'<p class="open">ネコ2匹の面が<br>あそべるようになりました！</p><button class="btn" id="cTwo">2匹の レベル 1 へ</button>':'')
+    +'<button class="btn'+(G.opened?' sub':'')+'" id="cNext">'+(G.opened?'1匹の ':'')+'レベル '+(G.lv+1)+' へ</button>'
     +'<button class="btn sub" id="cTi">タイトルへ</button>');
   $('cNext').onclick=()=>startLevel(G.lv+1);
+  if($('cTwo'))$('cTwo').onclick=()=>startLevel(1,2);
   $('cTi').onclick=showTitle;
 }
 
-// ---- 確認用: ?lv=面 &fill=答えのネコを置く数 &hint=ヒントを押す回数 &best=到達レベル ----
+// ---- 確認用: ?mode=1か2 &lv=面 &fill=答えのネコを置く数 &hint=ヒントを押す回数 &best=1匹の到達レベル &best2=2匹の到達レベル ----
 const Q=new URLSearchParams(location.search);
 const TEST={fill:+Q.get('fill')||0,hint:+Q.get('hint')||0};
-if(Q.get('best'))best=+Q.get('best');
-if(Q.get('lv'))startLevel(+Q.get('lv'));else showTitle();
+if(Q.get('best'))BEST[1]=+Q.get('best');
+if(Q.get('best2'))BEST[2]=+Q.get('best2');
+if(Q.get('lv'))startLevel(+Q.get('lv'),+Q.get('mode')||1);else showTitle();
 })();
 </script>
 </body>
