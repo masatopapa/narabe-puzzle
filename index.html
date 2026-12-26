@@ -583,7 +583,7 @@ function endDrag(e,cancel){
     G.hist.push(d.snap);
     if(s===0){if(autoX&&a.auto[i]){G.st[i]=2}else{G.st[i]=1}}
     else if(s===1)G.st[i]=2;else G.st[i]=0;
-    if(G.st[i]===2){const b=analyze();if(b.bad[i])sndBad();else if(G.sol[i])nya();else sndCat()}else if(G.st[i]===1)sndX();else sndOff();
+    if(G.st[i]===2){const b=analyze();if(b.bad[i])sndBad();else nya()}else if(G.st[i]===1)sndX();else sndOff();
   }else if(d.ch){G.hist.push(d.snap);sndX()}
   afterChange();
 }
