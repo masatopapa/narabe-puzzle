@@ -657,7 +657,9 @@ function showTitle(){
   let cps='';
   if(best>1){
     cps='<div class="cps"><b>やり直す:</b>';
-    for(let lv=1;lv<=best;lv=(lv===1?10:lv+10))cps+='<button class="cp" data-lv="'+lv+'">レベル'+lv+'</button>';
+    // やり直せる面（12/26 本人指示）: 50面クリアからは10面ごと／20面クリアからは5面ごと／それまでは2面ごと
+    const cl=best-1,stp=cl>=50?10:cl>=20?5:2;
+    for(let lv=1;lv<=best;lv=(lv===1?stp:lv+stp))cps+='<button class="cp" data-lv="'+lv+'">レベル'+lv+'</button>';
     cps+='</div>';
   }
   showOv(CAT+'<h1>ネコさがし</h1><p class="lead">色・たて・よこをヒントに<br>ネコの場所をさがす ひらめきパズル！</p>'
