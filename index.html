@@ -72,6 +72,7 @@ footer button small{display:block;font-size:11px;opacity:.8}
 .cps2{display:flex;flex-wrap:wrap;gap:5px}
 .cps2 .cp{width:calc((100% - 5px)/2);padding:6px 0;font-size:13px}
 .open{font-size:17px;font-weight:800;color:#b4471c;background:#fff3c4;border-radius:12px;padding:8px;margin:4px 0 8px;line-height:1.4}
+.open small{display:block;font-size:13px;font-weight:700;color:#7a5a2c;margin-top:4px}
 .how{text-align:left;font-size:15px;font-weight:700;line-height:1.6;padding-left:1.3em;margin:8px 0}
 .how li{margin-bottom:6px}
 .hm{text-align:left;font-size:14px;font-weight:700;line-height:1.55;background:#fff;border:2px solid #d9c6a3;border-radius:12px;padding:8px 10px;margin:8px 0}
@@ -477,6 +478,15 @@ const sndCat=()=>{beep(660,.09,'sine',.12);beep(990,.12,'sine',.1,.07)};
 const sndOff=()=>beep(330,.07,'triangle',.06);
 const sndBad=()=>beep(170,.18,'sawtooth',.06);
 const sndClear=()=>{[523,659,784,1047,1319].forEach((f,i)=>beep(f,.28,'triangle',.11,i*.12))};
+// 2匹が選べるようになった面のクリア（12/26 本人指示）: ブロックハンターの喜寿の女性の面と同じ長いファンファーレ（fanfare50 と同じ音の並び・約4.5秒）
+function fanfare50(){
+  const seq=[[523,0,.12],[659,120,.12],[784,240,.12],[1047,360,.3],[784,620,.12],[1047,740,.45],
+    [880,1200,.14],[988,1340,.14],[1047,1480,.14],[1175,1620,.14],[1319,1760,.9],
+    [1568,2800,.1],[1319,2900,.1],[1047,3000,.1],[1319,3100,.1],[1568,3200,1.3]];
+  seq.forEach(([f,t,d])=>{beep(f,d,'triangle',.13,t/1000);beep(f/2,d,'sine',.08,t/1000)});
+  [[0,.3],[620,.3],[1760,.9],[3200,1.3]].forEach(([t,d])=>{beep(131,d,'sawtooth',.07,t/1000);beep(98,d,'sine',.06,t/1000)});
+  [[1760,.9],[3200,1.3]].forEach(([t,d])=>[523,659,784].forEach(f=>beep(f,d,'sine',.06,t/1000)));
+}
 
 // ---- ネコの声（ブロックハンターと同じ。合成のニャー5つ＋本物の猫の録音3つ＝Wikimedia Commons の CC0／パブリックドメイン。出典は ブロックハンター\ニャー音源候補\出典.txt）----
 // 12/26 本人指示「猫が出てきて、正解だった時は、ブロックハンターの猫の声をランダムで流す」
@@ -665,7 +675,8 @@ function win(){
   G.opened=G.mode===1&&!twoOpen()&&G.lv>=TWO_OFF;   // この面で2匹が選べるようになった
   if(G.lv+1>BEST[G.mode]){BEST[G.mode]=G.lv+1;LS.set(G.mode===2?'nn_level2':'nn_level',String(BEST[G.mode]))}
   if(G.opened)LS.set('nn_level2','1');
-  $('board').classList.add('won');sndClear();confetti(G.lv%10===0?120:50);
+  $('board').classList.add('won');
+  if(G.opened){fanfare50();confetti(260)}else{sndClear();confetti(G.lv%10===0?120:50)}
   setTimeout(showClear,1300);
 }
 function confetti(n){
@@ -746,9 +757,9 @@ function showMenu(){
 }
 function showClear(){
   const big=G.lv%10===0;
-  showOv(CAT+'<h2>'+(big?'おめでとう！':'クリア！')+'</h2>'
+  showOv(CAT+'<h2>'+(big||G.opened?'おめでとう！':'クリア！')+'</h2>'
     +'<p class="res">レベル '+G.lv+'（'+G.N+'×'+G.N+'・'+G.S+'匹ずつ）<br>ヒント '+G.hints+'回</p>'
-    +(G.opened?'<p class="open">ネコ2匹の面が<br>あそべるようになりました！</p><button class="btn" id="cTwo">2匹の レベル 1 へ</button>':'')
+    +(G.opened?'<p class="open">ネコ2匹の面が<br>あそべるようになりました！<small>トップページで「1匹」と「2匹」をえらべます</small></p><button class="btn" id="cTwo">2匹の レベル 1 へ</button>':'')
     +'<button class="btn'+(G.opened?' sub':'')+'" id="cNext">'+(G.opened?'1匹の ':'')+'レベル '+(G.lv+1)+' へ</button>'
     +'<button class="btn sub" id="cTi">タイトルへ</button>');
   $('cNext').onclick=()=>startLevel(G.lv+1);
