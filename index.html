@@ -71,6 +71,8 @@ footer button small{display:block;font-size:11px;opacity:.8}
 .mr{font-size:12px;font-weight:800;margin:6px 0 2px;opacity:.75}
 .cps2{display:flex;flex-wrap:wrap;gap:5px}
 .cps2 .cp{width:calc((100% - 5px)/2);padding:6px 0;font-size:13px}
+.cp small{font-size:12px;font-weight:700;color:#7a5a2c;margin-left:4px}
+.cps2 .cp small{display:block;margin:0;font-size:11px}
 .open{font-size:17px;font-weight:800;color:#b4471c;background:#fff3c4;border-radius:12px;padding:8px;margin:4px 0 8px;line-height:1.4}
 .open small{display:block;font-size:13px;font-weight:700;color:#7a5a2c;margin-top:4px}
 .how{text-align:left;font-size:15px;font-weight:700;line-height:1.6;padding-left:1.3em;margin:8px 0}
@@ -792,8 +794,8 @@ function win(){
   if(G.opened)LS.set('nn_level2','1');
   $('board').classList.add('won');
   // 10面ごとと、次の面から盤が大きくなる面（1匹: 3・8・15・24・39／2匹: 35・65）はファンファーレ（12/26 本人指示）
-  // 10面ごとは、1匹は50面から・2匹は盤が最大（11×11）になってから。100面ごとは大きいファンファーレ（同日の本人指示）
-  const ten=G.lv%10===0&&(G.mode===2?G.N===11:G.lv>=50);
+  // 10面ごとは、1匹は60面から・2匹は盤が最大（11×11）になってから。100面ごとは大きいファンファーレ（同日の本人指示）
+  const ten=G.lv%10===0&&(G.mode===2?G.N===11:G.lv>=60);
   G.cele=ten||levelSpec(G.lv+1,G.mode).N!==G.N;
   if(G.opened||G.lv%100===0){G.cele=true;fanfare50();confetti(260)}else if(G.cele){fanfare();confetti(120)}else{sndClear();confetti(50)}
   setTimeout(showClear,1300);
@@ -815,11 +817,14 @@ const CAT='<svg class="hero"><use href="#cat"/></svg>';
 function showTitle(){
   G.playing=false;
   $('app').style.visibility=G.reg?'':'hidden';
-  // やり直せる面（12/26 本人指示）: 50面クリアからは10面ごと／20面クリアからは5面ごと／それまでは2面ごと
+  // やり直せる面（12/26 本人指示で作り直し）: マス目が大きくなる最初の面（マス目も書く）＋盤が最大になってからは10面ごと（1匹は60面から・2匹は70面から）
   const cpsOf=m=>{
     const best=BEST[m];if(best<=1)return '';
-    const cl=best-1,stp=cl>=50?10:cl>=20?5:2;let s='';
-    for(let lv=1;lv<=best;lv=(lv===1?stp:lv+stp))s+='<button class="cp" data-m="'+m+'" data-lv="'+lv+'">レベル'+lv+'</button>';
+    const top=m===2?70:60;let s='',pn=0;
+    for(let lv=1;lv<=best;lv++){
+      const N=levelSpec(lv,m).N,ch=N!==pn;pn=N;
+      if(ch||(lv>=top&&lv%10===0))s+='<button class="cp" data-m="'+m+'" data-lv="'+lv+'">レベル'+lv+(ch?'<small>'+N+'×'+N+'</small>':'')+'</button>';
+    }
     return s;
   };
   let mid;
