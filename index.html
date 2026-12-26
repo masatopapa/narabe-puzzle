@@ -652,23 +652,26 @@ function hint(){
   if(wx.length){flash(wx,'no');sndBad();say('この × には ネコが入るよ');return}
   const base=new Uint8Array(n);for(let i=0;i<n;i++)base[i]=G.st[i];
   propagate(G.N,G.S,G.units,G.nb,base);
-  let cell=-1,val=2,text='ここは ネコで決まり！';
-  for(let i=0;i<n&&cell<0;i++)if(base[i]===2&&G.st[i]!==2)cell=i;
+  // 候補の中からランダムに1マス（左上にかたよらないように）。×が決まるマスを先に出す（12/26 本人指示）
+  const pick=a=>a.length?a[Math.random()*a.length|0]:-1;
+  let cell=-1,val=2,text='ここは ネコで決まり！',c=[];
+  for(let i=0;i<n;i++){
+    if(base[i]!==0)continue;
+    const t=base.slice();t[i]=2;
+    if(!propagate(G.N,G.S,G.units,G.nb,t))c.push(i);
+  }
+  if(c.length){cell=pick(c);val=1;text='ここにネコを置くと 行きづまるよ'}
+  if(cell<0){c=[];for(let i=0;i<n;i++)if(base[i]===2&&G.st[i]!==2)c.push(i);cell=pick(c)}
   if(cell<0){
-    for(let i=0;i<n&&cell<0;i++){
+    c=[];
+    for(let i=0;i<n;i++){
       if(base[i]!==0)continue;
       const t=base.slice();t[i]=1;
-      if(!propagate(G.N,G.S,G.units,G.nb,t)){cell=i;text='ここに入れないと ネコが足りなくなるよ'}
+      if(!propagate(G.N,G.S,G.units,G.nb,t))c.push(i);
     }
+    if(c.length){cell=pick(c);text='ここに入れないと ネコが足りなくなるよ'}
   }
-  if(cell<0){
-    for(let i=0;i<n&&cell<0;i++){
-      if(base[i]!==0)continue;
-      const t=base.slice();t[i]=2;
-      if(!propagate(G.N,G.S,G.units,G.nb,t)){cell=i;val=1;text='ここにネコを置くと 行きづまるよ'}
-    }
-  }
-  if(cell<0){for(let i=0;i<n&&cell<0;i++)if(G.sol[i]&&G.st[i]!==2)cell=i}
+  if(cell<0){c=[];for(let i=0;i<n;i++)if(G.sol[i]&&G.st[i]!==2)c.push(i);cell=pick(c)}
   if(cell<0)return;
   G.hints++;G.hist.push(G.st.slice());G.st[cell]=val;
   if(val===2)nya();else sndX();
