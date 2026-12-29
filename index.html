@@ -893,7 +893,8 @@ function showTitle(){
     const top=m===2?70:60;let s='',pn=0;
     for(let lv=1;lv<=best;lv++){
       const N=levelSpec(lv,m).N,ch=N!==pn;pn=N;
-      if(ch||(lv>=top&&lv%10===0))s+='<button class="cp" data-m="'+m+'" data-lv="'+lv+'">レベル'+lv+(ch?'<small>'+N+'×'+N+'</small>':'')+'</button>';
+      // 10面ごとのボタンは、すぐ次の面がマス目の変わる面なら出さない（60と61が並ぶので「60は要らない」＝12/29 本人指示）
+      if(ch||(lv>=top&&lv%10===0&&levelSpec(lv+1,m).N===N))s+='<button class="cp" data-m="'+m+'" data-lv="'+lv+'">レベル'+lv+(ch?'<small>'+N+'×'+N+'</small>':'')+'</button>';
     }
     return s;
   };
