@@ -303,11 +303,11 @@ function generate(N,S,seed,opt){
 
 // レベルごとの大きさ
 // mode 1＝1匹、2＝2匹（12/26 本人指示で分けた。前は1〜24面が1匹、25面〜が2匹の1本道）
-// 2匹の盤（12/29 本人指示）: 8×8＝1〜5／9×9＝6〜30／10×10＝31〜60／11×11＝61〜100／12×12＝101〜
-// 8×8 に2匹の並べ方は2通りしかないので、TWO8S は答えが1面ごとに入れかわる種（色エリアは5面とも別）。7×7 以下は置けない
+// 2匹の盤（12/29 本人指示）: 8×8＝1〜2／9×9＝3〜30／10×10＝31〜60／11×11＝61〜100／12×12＝101〜
+// 8×8 に2匹の並べ方は2通りしかないので、TWO8S は答えが1面ごとに入れかわる種（5面→4面→2面に減らした＝同日の本人指示）。7×7 以下は置けない
 // 9×9 は前の1本道の25面〜、10×10 は60面〜 と同じ種（lvKey）
-const TWO_OFF=24,TWO8=5,TWO_OPEN=20;   // TWO_OFF＝面の種のずれ（変えない）。TWO_OPEN＝1匹のこの面をクリアしたら2匹が選べる
-const TWO8S=[100001,100003,100005,100011,100012],TWO10_FROM=31,TWO11_FROM=61;
+const TWO_OFF=24,TWO8=2,TWO_OPEN=20;   // TWO_OFF＝面の種のずれ（変えない）。TWO_OPEN＝1匹のこの面をクリアしたら2匹が選べる
+const TWO8S=[100001,100003],TWO10_FROM=31,TWO11_FROM=61;
 const lvKey=(lv,mode)=>mode===2?(lv<=TWO8?TWO8S[lv-1]:lv<TWO10_FROM?lv-TWO8+TWO_OFF:lv+29):lv;
 function levelSpec(lv,mode){
   if(mode===2){
@@ -736,8 +736,8 @@ if(!LS.get('nn_level2','')){
   if(BEST[1]>TWO_OPEN)LS.set('nn_level2',String(BEST[2]));
 }
 else if(!LS.get('nn_two8','')&&BEST[2]>1){BEST[2]+=TWO8;LS.set('nn_level2',String(BEST[2]))}   // 8×8 の2面を前に足す前の進み具合は、2面ぶん後ろへ
-else if(!LS.get('nn_two8b','')&&BEST[2]>2){BEST[2]+=3;LS.set('nn_level2',String(BEST[2]))}   // 8×8 を2面から5面にした（12/29）前の進み具合は、3面ぶん後ろへ
-LS.set('nn_two8','1');LS.set('nn_two8b','1');
+else if(LS.get('nn_two8b','')&&!LS.get('nn_two8c','')&&BEST[2]>5){BEST[2]-=3;LS.set('nn_level2',String(BEST[2]))}   // 12/29 に少しの間だけ出した「8×8 が5面」の版（nn_two8b を付けて3面ずらした）を開いた人は、3面戻す
+LS.set('nn_two8','1');LS.set('nn_two8b','1');LS.set('nn_two8c','1');
 BEST[2]=Math.max(1,BEST[2]);
 const twoOpen=()=>BEST[1]>TWO_OPEN||BEST[2]>1;   // 1匹の20面までクリアしたら、2匹を選べる（12/29 本人指示。前は24面）
 let mute=LS.get('nn_mute','0')==='1';
@@ -965,7 +965,7 @@ function win(){
   if(G.lv+1>BEST[G.mode]){BEST[G.mode]=G.lv+1;LS.set(G.mode===2?'nn_level2':'nn_level',String(BEST[G.mode]))}
   if(G.opened)LS.set('nn_level2','1');
   $('board').classList.add('won');
-  // 10面ごとと、次の面から盤が大きくなる面（1匹: 5・10・20・30・45・60・90＝12/29 本人指示／2匹: 5・30・60・100）はファンファーレ（12/26 本人指示）
+  // 10面ごとと、次の面から盤が大きくなる面（1匹: 5・10・20・30・45・60・90＝12/29 本人指示／2匹: 2・30・60・100）はファンファーレ（12/26 本人指示）
   // 10面ごとは、1匹は60面から・2匹は70面から。100面ごとは大きいファンファーレ（同日の本人指示）
   const ten=G.lv%10===0&&G.lv>=(G.mode===2?70:60);
   G.cele=ten||levelSpec(G.lv+1,G.mode).N!==G.N;
